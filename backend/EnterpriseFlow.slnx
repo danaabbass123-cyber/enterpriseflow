@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EnterpriseFlow.Api/EnterpriseFlow.Api.csproj" />
+    <Project Path="src/EnterpriseFlow.Application/EnterpriseFlow.Application.csproj" />
+    <Project Path="src/EnterpriseFlow.Domain/EnterpriseFlow.Domain.csproj" />
+    <Project Path="src/EnterpriseFlow.Infrastructure/EnterpriseFlow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EnterpriseFlow.ArchitectureTests/EnterpriseFlow.ArchitectureTests.csproj" />
+    <Project Path="tests/EnterpriseFlow.IntegrationTests/EnterpriseFlow.IntegrationTests.csproj" />
+    <Project Path="tests/EnterpriseFlow.UnitTests/EnterpriseFlow.UnitTests.csproj" />
+  </Folder>
+</Solution>
