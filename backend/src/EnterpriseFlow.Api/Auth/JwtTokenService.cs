@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Domain.Users;
@@ -34,4 +35,13 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : ITokenServic
         var token = new JsonWebTokenHandler().CreateToken(descriptor);
         return new AccessToken(token, expiresAt);
     }
+
+    public RefreshTokenValue CreateRefreshToken()
+    {
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        return new RefreshTokenValue(token, HashRefreshToken(token));
+    }
+
+    public string HashRefreshToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }
