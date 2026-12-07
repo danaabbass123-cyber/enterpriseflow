@@ -1,4 +1,5 @@
 using EnterpriseFlow.Application.Abstractions;
+using EnterpriseFlow.Application.Projects;
 using EnterpriseFlow.Infrastructure.Persistence;
 using EnterpriseFlow.Infrastructure.Repositories;
 using EnterpriseFlow.Infrastructure.Security;
@@ -19,6 +20,8 @@ public static class DependencyInjection
         services.AddScoped<IMembershipReader, MembershipReader>();
         services.AddScoped<IMemberRepository, MemberRepository>();
         services.AddScoped<IInvitationRepository, InvitationRepository>();
+        services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<IProjectReader, ProjectReader>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;

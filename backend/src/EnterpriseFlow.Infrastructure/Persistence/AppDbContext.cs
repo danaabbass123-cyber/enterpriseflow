@@ -2,6 +2,7 @@ using System.Reflection;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Domain.Common;
 using EnterpriseFlow.Domain.Organizations;
+using EnterpriseFlow.Domain.Projects;
 using EnterpriseFlow.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Project> Projects => Set<Project>();
 
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.
