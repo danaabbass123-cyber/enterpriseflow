@@ -5,6 +5,12 @@ import { RequireAuth } from '../features/auth/RequireAuth'
 import { SignInPage } from '../features/auth/SignInPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
 import { HomePage } from '../features/home/HomePage'
+import { MembersPage } from '../features/members/MembersPage'
+import { AcceptInvitePage } from '../features/organizations/AcceptInvitePage'
+import { ChooseOrganizationPage } from '../features/organizations/ChooseOrganizationPage'
+import { OrganizationProvider } from '../features/organizations/OrganizationProvider'
+import { RequireOrganization } from '../features/organizations/RequireOrganization'
+import { AppShell } from './AppShell'
 
 const queryClient = new QueryClient()
 
@@ -12,15 +18,26 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/sign-in" element={<SignInPage />} />
-            <Route path="/sign-up" element={<SignUpPage />} />
-            <Route element={<RequireAuth />}>
-              <Route path="/" element={<HomePage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <OrganizationProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/sign-in" element={<SignInPage />} />
+              <Route path="/sign-up" element={<SignUpPage />} />
+
+              <Route element={<RequireAuth />}>
+                <Route path="/organizations" element={<ChooseOrganizationPage />} />
+                <Route path="/invites/:token" element={<AcceptInvitePage />} />
+
+                <Route element={<RequireOrganization />}>
+                  <Route element={<AppShell />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/members" element={<MembersPage />} />
+                  </Route>
+                </Route>
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </OrganizationProvider>
       </AuthProvider>
     </QueryClientProvider>
   )

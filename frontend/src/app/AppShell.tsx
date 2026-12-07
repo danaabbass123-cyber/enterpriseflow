@@ -1,0 +1,65 @@
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { useAuth } from '../features/auth/authContext'
+import { useOrganization } from '../features/organizations/organizationContext'
+
+export function AppShell() {
+  const { user, signOut } = useAuth()
+  const { organizations, activeOrganization, selectOrganization, clearOrganization } = useOrganization()
+  const navigate = useNavigate()
+
+  function handleSwitch(value: string) {
+    if (value === '__other') {
+      navigate('/organizations')
+      return
+    }
+    selectOrganization(value)
+    navigate('/')
+  }
+
+  async function handleSignOut() {
+    clearOrganization()
+    await signOut()
+  }
+
+  return (
+    <div className="flex min-h-screen flex-wrap bg-zinc-100 text-zinc-800">
+      <nav aria-label="Main" className="flex w-full flex-col gap-1.5 border-b border-zinc-300 bg-white p-4 sm:w-60 sm:border-b-0 sm:border-r">
+        <p className="mb-3 text-lg font-bold">EnterpriseFlow</p>
+
+        <label htmlFor="org-switcher" className="text-xs text-zinc-600">Organization</label>
+        <select
+          id="org-switcher"
+          value={activeOrganization?.id ?? ''}
+          onChange={(e) => handleSwitch(e.target.value)}
+          className="mb-3 h-11 rounded-lg border border-zinc-400 bg-white px-2 text-sm font-semibold"
+        >
+          {organizations.map((organization) => (
+            <option key={organization.id} value={organization.id}>
+              {organization.name} ({organization.role})
+            </option>
+          ))}
+          <option value="__other">+ Create or choose another…</option>
+        </select>
+
+        <NavLink to="/" end className={navLinkClass}>Dashboard</NavLink>
+        <NavLink to="/members" className={navLinkClass}>Members</NavLink>
+
+        <p className="mt-auto pt-4 text-sm text-zinc-600">{user?.name}</p>
+        <button type="button" onClick={() => void handleSignOut()}
+          className="h-10 rounded-lg border border-zinc-400 bg-white text-sm font-medium">
+          Sign out
+        </button>
+      </nav>
+
+      <main className="min-w-0 flex-1 p-6 sm:p-8">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
+
+function navLinkClass({ isActive }: { isActive: boolean }) {
+  return `flex h-10 items-center rounded-lg px-3 text-sm ${
+    isActive ? 'bg-zinc-200 font-semibold text-zinc-900' : 'text-zinc-700 hover:bg-zinc-100'
+  }`
+}
