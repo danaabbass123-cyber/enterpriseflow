@@ -110,3 +110,5 @@ app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 })).RequireAuthorization();
 
 app.Run();
+
+public partial class Program;
