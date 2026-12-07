@@ -3,8 +3,10 @@ using System.Text;
 using System.Threading.RateLimiting;
 using EnterpriseFlow.Api.Auth;
 using EnterpriseFlow.Api.Endpoints;
+using EnterpriseFlow.Api.Tenancy;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Auth;
+using EnterpriseFlow.Application.Organizations;
 using EnterpriseFlow.Infrastructure;
 using EnterpriseFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -23,9 +25,16 @@ if (jwt.SigningKey.Length < 32)
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
+// Tenancy (Concept 1)
+builder.Services.AddScoped<TenantContext>();
+builder.Services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+// Auth
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<AuthTokenIssuer>();
@@ -33,6 +42,9 @@ builder.Services.AddScoped<RegisterUserHandler>();
 builder.Services.AddScoped<LoginUserHandler>();
 builder.Services.AddScoped<RefreshSessionHandler>();
 builder.Services.AddScoped<LogoutHandler>();
+
+// Organizations
+builder.Services.AddScoped<CreateOrganizationHandler>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -76,12 +88,14 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseAuthentication();
-app.UseAuthorization();
+app.UseAuthentication();                          // 1. who are you?
+app.UseMiddleware<TenantResolutionMiddleware>();  // 2. which organization, verified?
+app.UseAuthorization();                           // 3. what may you do?
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapAuthEndpoints();
+app.MapOrganizationEndpoints();
 
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {
