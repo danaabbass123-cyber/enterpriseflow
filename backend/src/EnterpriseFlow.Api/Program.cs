@@ -43,8 +43,12 @@ builder.Services.AddScoped<LoginUserHandler>();
 builder.Services.AddScoped<RefreshSessionHandler>();
 builder.Services.AddScoped<LogoutHandler>();
 
-// Organizations
+// Organizations and members
 builder.Services.AddScoped<CreateOrganizationHandler>();
+builder.Services.AddScoped<InviteMemberHandler>();
+builder.Services.AddScoped<AcceptInvitationHandler>();
+builder.Services.AddScoped<ChangeMemberRoleHandler>();
+builder.Services.AddScoped<RemoveMemberHandler>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -96,6 +100,7 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health");
 app.MapAuthEndpoints();
 app.MapOrganizationEndpoints();
+app.MapMemberEndpoints();
 
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {

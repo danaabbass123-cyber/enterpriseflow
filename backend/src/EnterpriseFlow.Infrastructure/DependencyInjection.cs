@@ -17,7 +17,10 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IMembershipReader, MembershipReader>();
+        services.AddScoped<IMemberRepository, MemberRepository>();
+        services.AddScoped<IInvitationRepository, InvitationRepository>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;
     }
 }

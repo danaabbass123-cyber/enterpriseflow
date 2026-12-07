@@ -38,4 +38,12 @@ public class OrganizationMember : ITenantOwned
     public void SetManager(Guid? managerUserId) => ManagerUserId = managerUserId;
 
     public void Remove() => Status = MemberStatus.Removed;
+
+    // A removed member who is invited again gets the same row back (the unique index allows one row per user per org).
+    public void Rejoin(Guid roleId, DateTime now)
+    {
+        Status = MemberStatus.Active;
+        RoleId = roleId;
+        JoinedAt = now;
+    }
 }
