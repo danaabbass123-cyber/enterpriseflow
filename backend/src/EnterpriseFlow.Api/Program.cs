@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using EnterpriseFlow.Application.Projects;
+using EnterpriseFlow.Application.Tasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,6 +56,10 @@ builder.Services.AddScoped<RemoveMemberHandler>();
 builder.Services.AddScoped<CreateProjectHandler>();
 builder.Services.AddScoped<UpdateProjectHandler>();
 builder.Services.AddScoped<DeleteProjectHandler>();
+
+// Tasks
+builder.Services.AddScoped<CreateTaskHandler>();
+builder.Services.AddScoped<UpdateTaskHandler>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -108,6 +113,7 @@ app.MapAuthEndpoints();
 app.MapOrganizationEndpoints();
 app.MapMemberEndpoints();
 app.MapProjectEndpoints();
+app.MapTaskEndpoints();
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {
     id = user.FindFirstValue("sub"),

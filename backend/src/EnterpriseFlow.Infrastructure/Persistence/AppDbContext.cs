@@ -1,8 +1,10 @@
 using System.Reflection;
 using EnterpriseFlow.Application.Abstractions;
+using EnterpriseFlow.Application.Common;
 using EnterpriseFlow.Domain.Common;
 using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Domain.Projects;
+using EnterpriseFlow.Domain.Tasks;
 using EnterpriseFlow.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,10 +21,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<TaskItem> Tasks => Set<TaskItem>();
 
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;
+
+    // Concept 6 + Concept 4: translate EF Core's conflict into the Application's own exception.
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException();
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
