@@ -11,7 +11,8 @@ import { ChooseOrganizationPage } from '../features/organizations/ChooseOrganiza
 import { OrganizationProvider } from '../features/organizations/OrganizationProvider'
 import { RequireOrganization } from '../features/organizations/RequireOrganization'
 import { AppShell } from './AppShell'
-
+import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
+import { ProjectsPage } from '../features/projects/ProjectsPage'
 const queryClient = new QueryClient()
 
 export function App() {
@@ -32,6 +33,8 @@ export function App() {
                   <Route element={<AppShell />}>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/members" element={<MembersPage />} />
+                                      <Route path="/projects" element={<ProjectsPage />} />
+                    <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
                   </Route>
                 </Route>
               </Route>
