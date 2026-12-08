@@ -9,7 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EnterpriseFlow.IntegrationTests;
 
-public class TenantIsolationTests(ApiFixture fixture) : IClassFixture<ApiFixture>
+[Collection("api")]
+public class TenantIsolationTests(ApiFixture fixture)
 {
     private static readonly Guid MemberRole = BuiltInRoles.MemberId;
 

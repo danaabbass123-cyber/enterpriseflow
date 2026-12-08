@@ -95,3 +95,7 @@ public sealed class ApiFixture : IDisposable
     private sealed record TokenResponse(string AccessToken, DateTime ExpiresAt);
     private sealed record OrganizationResponse(Guid Id, string Name);
 }
+
+// All test classes marked [Collection("api")] share ONE ApiFixture: one SQL Server, one API.
+[CollectionDefinition("api")]
+public sealed class ApiCollection : ICollectionFixture<ApiFixture>;
