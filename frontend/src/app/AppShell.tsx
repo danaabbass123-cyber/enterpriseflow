@@ -42,6 +42,7 @@ export function AppShell() {
         </select>
 
         <NavLink to="/" end className={navLinkClass}>Dashboard</NavLink>
+        <NavLink to="/my-work" className={navLinkClass}>My work</NavLink>
         <NavLink to="/projects" className={navLinkClass}>Projects</NavLink>
         <NavLink to="/members" className={navLinkClass}>Members</NavLink>
 

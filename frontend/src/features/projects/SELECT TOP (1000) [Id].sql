@@ -1,0 +1,5 @@
+SELECT TOP (1000) [Id]
+      ,[OrganizationId]
+      ,[Name]
+      ,[IsBuiltIn]
+  FROM [EnterpriseFlow].[dbo].[Roles]

@@ -13,6 +13,8 @@ import { RequireOrganization } from '../features/organizations/RequireOrganizati
 import { AppShell } from './AppShell'
 import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
+import { BoardPage } from '../features/tasks/BoardPage'
+import { MyWorkPage } from '../features/tasks/MyWorkPage'
 const queryClient = new QueryClient()
 
 export function App() {
@@ -33,8 +35,10 @@ export function App() {
                   <Route element={<AppShell />}>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/members" element={<MembersPage />} />
-                                      <Route path="/projects" element={<ProjectsPage />} />
+                    <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
+                    <Route path="/projects/:projectId/board" element={<BoardPage />} />
+                    <Route path="/my-work" element={<MyWorkPage />} />
                   </Route>
                 </Route>
               </Route>

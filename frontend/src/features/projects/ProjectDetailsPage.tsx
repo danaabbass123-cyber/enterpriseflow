@@ -119,7 +119,10 @@ export function ProjectDetailsPage() {
             <p className="mt-2 whitespace-pre-line">{p.description ?? 'No description.'}</p>
           </section>
 
-          <p className="text-sm text-zinc-600">Tasks and the Kanban board for this project come on Day 7.</p>
+                    <Link to={`/projects/${projectId}/board`}
+            className="inline-flex h-11 w-fit items-center rounded-lg bg-zinc-900 px-4 font-semibold text-white">
+            Open the task board
+          </Link>
         </>
       )}
     </div>
