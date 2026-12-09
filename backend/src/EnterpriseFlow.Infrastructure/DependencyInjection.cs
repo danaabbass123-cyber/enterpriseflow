@@ -25,6 +25,8 @@ public static class DependencyInjection
         services.AddScoped<IProjectReader, ProjectReader>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITaskReader, TaskReader>();
+        services.AddScoped<ICommentRepository, CommentRepository>();
+        services.AddScoped<ICommentReader, CommentReader>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;

@@ -60,6 +60,8 @@ builder.Services.AddScoped<DeleteProjectHandler>();
 // Tasks
 builder.Services.AddScoped<CreateTaskHandler>();
 builder.Services.AddScoped<UpdateTaskHandler>();
+builder.Services.AddScoped<AddCommentHandler>();
+builder.Services.AddScoped<EditCommentHandler>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -114,6 +116,7 @@ app.MapOrganizationEndpoints();
 app.MapMemberEndpoints();
 app.MapProjectEndpoints();
 app.MapTaskEndpoints();
+app.MapCommentEndpoints();
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {
     id = user.FindFirstValue("sub"),
