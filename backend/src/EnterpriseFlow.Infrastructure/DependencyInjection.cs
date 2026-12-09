@@ -6,7 +6,7 @@ using EnterpriseFlow.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using EnterpriseFlow.Application.Tasks;
-
+using EnterpriseFlow.Application.Audit;
 namespace EnterpriseFlow.Infrastructure;
 
 public static class DependencyInjection
@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<ITaskReader, TaskReader>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ICommentReader, CommentReader>();
+        services.AddScoped<ITaskHistoryReader, TaskHistoryReader>();
+        services.AddScoped<IAuditLogReader, AuditLogReader>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;

@@ -117,6 +117,7 @@ app.MapMemberEndpoints();
 app.MapProjectEndpoints();
 app.MapTaskEndpoints();
 app.MapCommentEndpoints();
+app.MapHistoryEndpoints();
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {
     id = user.FindFirstValue("sub"),

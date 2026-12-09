@@ -2,7 +2,7 @@ using EnterpriseFlow.Domain.Common;
 
 namespace EnterpriseFlow.Domain.Organizations;
 
-public class Invitation : ITenantOwned
+public class Invitation : ITenantOwned, IAuditable
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 

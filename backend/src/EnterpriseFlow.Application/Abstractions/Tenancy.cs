@@ -6,6 +6,7 @@ namespace EnterpriseFlow.Application.Abstractions;
 public interface ICurrentUser
 {
     Guid UserId { get; }
+        Guid? UserIdOrNull { get; } // null when nobody is signed in (for example during registration)
 }
 
 // Which organization this request works in, and what the caller may do there.

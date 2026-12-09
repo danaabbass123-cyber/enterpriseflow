@@ -5,8 +5,8 @@ namespace EnterpriseFlow.Api.Tenancy;
 
 public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
-    public Guid UserId =>
-        Guid.TryParse(accessor.HttpContext?.User.FindFirstValue("sub"), out var id)
-            ? id
-            : throw new InvalidOperationException("There is no signed-in user.");
+    public Guid? UserIdOrNull =>
+        Guid.TryParse(accessor.HttpContext?.User.FindFirstValue("sub"), out var id) ? id : null;
+
+    public Guid UserId => UserIdOrNull ?? throw new InvalidOperationException("There is no signed-in user.");
 }

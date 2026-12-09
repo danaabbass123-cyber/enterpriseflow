@@ -1,16 +1,18 @@
 using System.Reflection;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Common;
+using EnterpriseFlow.Domain.Audit;
 using EnterpriseFlow.Domain.Common;
 using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Domain.Projects;
 using EnterpriseFlow.Domain.Tasks;
 using EnterpriseFlow.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace EnterpriseFlow.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext)
+public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext, ICurrentUser currentUser)
     : DbContext(options), IUnitOfWork
 {
     public DbSet<Organization> Organizations => Set<Organization>();
@@ -24,23 +26,33 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
     public DbSet<TaskComment> TaskComments => Set<TaskComment>();
     public DbSet<CommentMention> CommentMentions => Set<CommentMention>();
+    public DbSet<TaskActivity> TaskActivities => Set<TaskActivity>();
+    public DbSet<AuditEntry> AuditLogs => Set<AuditEntry>();
 
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;
 
-    // Concept 6 + Concept 4: translate EF Core's conflict into the Application's own exception.
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Day 8: turn this save's changes into history and audit rows, saved in the SAME transaction.
+        ChangeTracker.DetectChanges();
+        AddRange(ChangeRecorder.CreateRecords(ChangeTracker, currentUser.UserIdOrNull, DateTime.UtcNow));
+
         try
         {
             return await base.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
+            // Concept 6 + Concept 4: translate EF Core's conflict into the Application's own exception.
             throw new ConcurrencyConflictException();
         }
     }
+
+    // Every DateTime we save is UTC; this makes EF Core say so when reading it back (the "Z" in the JSON).
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -59,3 +71,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         modelBuilder.Entity<TEntity>().HasQueryFilter(
             e => EF.Property<Guid>(e, nameof(ITenantOwned.OrganizationId)) == CurrentOrganizationId);
 }
+
+public sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
+    v => v.Kind == DateTimeKind.Utc ? v : v.ToUniversalTime(),
+    v => DateTime.SpecifyKind(v, DateTimeKind.Utc));

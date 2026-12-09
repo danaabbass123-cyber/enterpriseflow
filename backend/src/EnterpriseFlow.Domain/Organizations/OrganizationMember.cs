@@ -8,7 +8,7 @@ public enum MemberStatus
     Removed
 }
 
-public class OrganizationMember : ITenantOwned
+public class OrganizationMember : ITenantOwned, IAuditable
 {
     public Guid Id { get; private set; }
     public Guid OrganizationId { get; private set; }

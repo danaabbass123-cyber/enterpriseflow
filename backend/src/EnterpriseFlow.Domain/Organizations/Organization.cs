@@ -1,6 +1,8 @@
+using EnterpriseFlow.Domain.Common;
+
 namespace EnterpriseFlow.Domain.Organizations;
 
-public class Organization
+public class Organization : IAuditable
 {
     public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
