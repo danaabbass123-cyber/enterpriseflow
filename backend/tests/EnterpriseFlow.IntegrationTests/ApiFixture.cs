@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -11,15 +13,18 @@ using Testcontainers.MsSql;
 namespace EnterpriseFlow.IntegrationTests;
 
 public sealed record TestCompany(string Token, Guid OrganizationId);
+public sealed record TestMember(TestCompany Company, Guid UserId);
 
-// Starts ONE SQL Server container and ONE in-memory API for all tests in a class,
+// Starts ONE SQL Server container and ONE in-memory API for all tests,
 // and creates two companies: Acme (Dana is Owner) and Beta (Ali is Owner).
 public sealed class ApiFixture : IDisposable
 {
     private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly SemaphoreSlim _memberLock = new(1, 1);
     private WebApplicationFactory<Program>? _factory;
     private bool _initialized;
+    private TestMember? _acmeMember;
 
     public HttpClient Client { get; private set; } = null!;
     public IServiceProvider Services => _factory!.Services;
@@ -60,6 +65,44 @@ public sealed class ApiFixture : IDisposable
         }
     }
 
+    // A Member (not Owner) of Acme, created ONCE through the real invite flow and shared by every test class.
+    // (/api/auth allows 10 requests per minute, so we never create a new user per test.)
+    public async Task<TestMember> GetAcmeMemberAsync()
+    {
+        await EnsureInitializedAsync();
+        await _memberLock.WaitAsync();
+        try
+        {
+            if (_acmeMember is not null) return _acmeMember;
+
+            var email = $"member-{Guid.NewGuid():N}@acme.test";
+            const string password = "Secret12345";
+
+            var invite = await (await SendAsync(HttpMethod.Post, $"/api/organizations/{Acme.OrganizationId}/invites",
+                    Acme.Token, Acme.OrganizationId, new { email, roleId = BuiltInRoles.MemberId }))
+                .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Dictionary<string, JsonElement>>();
+            var inviteToken = invite!.First(p => p.Key.EndsWith("token", StringComparison.OrdinalIgnoreCase)).Value.GetString()!;
+
+            (await Client.PostAsJsonAsync("/api/auth/register", new { email, password, displayName = "Mona Member" }))
+                .EnsureSuccessStatusCode();
+            var login = await (await Client.PostAsJsonAsync("/api/auth/login", new { email, password }))
+                .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TokenResponse>();
+
+            (await SendAsync(HttpMethod.Post, $"/api/invites/{Uri.EscapeDataString(inviteToken)}/accept", login!.AccessToken, null))
+                .EnsureSuccessStatusCode();
+
+            var me = await (await SendAsync(HttpMethod.Get, "/api/me", login.AccessToken, null))
+                .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<IdResponse>();
+
+            _acmeMember = new TestMember(new TestCompany(login.AccessToken, Acme.OrganizationId), me!.Id);
+            return _acmeMember;
+        }
+        finally
+        {
+            _memberLock.Release();
+        }
+    }
+
     public Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? token, Guid? organizationId, object? body = null)
     {
         var request = new HttpRequestMessage(method, path);
@@ -94,6 +137,7 @@ public sealed class ApiFixture : IDisposable
 
     private sealed record TokenResponse(string AccessToken, DateTime ExpiresAt);
     private sealed record OrganizationResponse(Guid Id, string Name);
+    private sealed record IdResponse(Guid Id);
 }
 
 // All test classes marked [Collection("api")] share ONE ApiFixture: one SQL Server, one API.

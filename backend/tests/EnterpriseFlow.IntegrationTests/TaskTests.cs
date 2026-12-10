@@ -1,18 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
-using EnterpriseFlow.Domain.Organizations;
 
 namespace EnterpriseFlow.IntegrationTests;
 
 [Collection("api")]
 public class TaskTests(ApiFixture fixture)
 {
-    // One Member in Acme, created once and shared by the tests that need it
-    // (a new user per test would quickly hit the 10-per-minute limit on /api/auth).
-    private static TestMember? _acmeMember;
-    private static readonly SemaphoreSlim MemberLock = new(1, 1);
-
     // ---------- Concept 6: optimistic concurrency ----------
 
     [Fact]
@@ -60,8 +53,7 @@ public class TaskTests(ApiFixture fixture)
     [Fact]
     public async Task Member_cannot_update_a_task_that_is_not_assigned_to_them()
     {
-        await fixture.EnsureInitializedAsync();
-        var member = await GetAcmeMemberAsync();
+        var member = await fixture.GetAcmeMemberAsync();
         var projectId = await CreateProjectAsync(fixture.Acme);
         var task = await CreateTaskAsync(fixture.Acme, projectId, "Not yours");
 
@@ -74,8 +66,7 @@ public class TaskTests(ApiFixture fixture)
     [Fact]
     public async Task Member_can_move_their_own_task_but_cannot_reassign_it()
     {
-        await fixture.EnsureInitializedAsync();
-        var member = await GetAcmeMemberAsync();
+        var member = await fixture.GetAcmeMemberAsync();
         var projectId = await CreateProjectAsync(fixture.Acme);
         var task = await CreateTaskAsync(fixture.Acme, projectId, "Yours", member.UserId);
 
@@ -156,7 +147,7 @@ public class TaskTests(ApiFixture fixture)
         (await (await fixture.SendAsync(HttpMethod.Get, $"/api/tasks/{id}", company.Token, company.OrganizationId))
             .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TaskRow>())!;
 
-    // Sends the WHOLE task the person read (including its RowVersion), exactly like the board will.
+    // Sends the WHOLE task the person read (including its RowVersion), exactly like the board does.
     private Task<HttpResponseMessage> UpdateAsync(TestCompany company, TaskRow t) =>
         fixture.SendAsync(HttpMethod.Patch, $"/api/tasks/{t.Id}", company.Token, company.OrganizationId,
             new { rowVersion = t.RowVersion, title = t.Title, description = t.Description, status = t.Status,
@@ -166,43 +157,7 @@ public class TaskTests(ApiFixture fixture)
         (await (await fixture.SendAsync(HttpMethod.Get, "/api/me", token, null))
             .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<IdRow>())!.Id;
 
-    // Creates a Member in Acme through the REAL invite flow: invite -> register -> sign in -> accept.
-    private async Task<TestMember> GetAcmeMemberAsync()
-    {
-        await MemberLock.WaitAsync();
-        try
-        {
-            if (_acmeMember is not null) return _acmeMember;
-
-            var email = $"member-{Guid.NewGuid():N}@acme.test";
-            const string password = "Secret12345";
-
-            var invite = await (await fixture.SendAsync(HttpMethod.Post, $"/api/organizations/{fixture.Acme.OrganizationId}/invites",
-                    fixture.Acme.Token, fixture.Acme.OrganizationId, new { email, roleId = BuiltInRoles.MemberId }))
-                .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<Dictionary<string, JsonElement>>();
-            var inviteToken = invite!.First(p => p.Key.EndsWith("token", StringComparison.OrdinalIgnoreCase)).Value.GetString()!;
-
-            (await fixture.Client.PostAsJsonAsync("/api/auth/register", new { email, password, displayName = "Mona Member" }))
-                .EnsureSuccessStatusCode();
-            var login = await (await fixture.Client.PostAsJsonAsync("/api/auth/login", new { email, password }))
-                .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<TokenRow>();
-
-            (await fixture.SendAsync(HttpMethod.Post, $"/api/invites/{Uri.EscapeDataString(inviteToken)}/accept", login!.AccessToken, null))
-                .EnsureSuccessStatusCode();
-
-            _acmeMember = new TestMember(new TestCompany(login.AccessToken, fixture.Acme.OrganizationId),
-                await GetUserIdAsync(login.AccessToken));
-            return _acmeMember;
-        }
-        finally
-        {
-            MemberLock.Release();
-        }
-    }
-
-    private sealed record TestMember(TestCompany Company, Guid UserId);
     private sealed record IdRow(Guid Id);
-    private sealed record TokenRow(string AccessToken);
     private sealed record TaskRow(Guid Id, Guid ProjectId, string Title, string? Description, string Status,
         string Priority, Guid? AssigneeId, DateOnly? DueDate, int SortOrder, string RowVersion);
     private sealed record Problem(string? Code, Dictionary<string, string[]>? Errors);
