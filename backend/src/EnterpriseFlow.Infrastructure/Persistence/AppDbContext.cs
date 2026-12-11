@@ -10,6 +10,7 @@ using EnterpriseFlow.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using EnterpriseFlow.Domain.Requests;
+using Microsoft.Data.SqlClient;
 namespace EnterpriseFlow.Infrastructure.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext, ICurrentUser currentUser)
@@ -49,6 +50,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
         {
             // Concept 6 + Concept 4: translate EF Core's conflict into the Application's own exception.
             throw new ConcurrencyConflictException();
+        }
+                catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // A unique index refused a duplicate (2601/2627 are SQL Server's "duplicate key" errors).
+            throw new DuplicateKeyException();
         }
     }
 

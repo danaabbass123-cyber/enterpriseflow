@@ -1,3 +1,4 @@
+using EnterpriseFlow.Application.Requests;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Projects;
 using EnterpriseFlow.Infrastructure.Persistence;
@@ -29,6 +30,10 @@ public static class DependencyInjection
         services.AddScoped<ICommentReader, CommentReader>();
         services.AddScoped<ITaskHistoryReader, TaskHistoryReader>();
         services.AddScoped<IAuditLogReader, AuditLogReader>();
+        services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
+        services.AddScoped<ILeaveRequestReader, LeaveRequestReader>();
+        services.AddScoped<IWorkflowRepository, WorkflowRepository>();
+        services.AddScoped<IRequestPeople, RequestPeople>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;
