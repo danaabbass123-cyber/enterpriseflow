@@ -18,4 +18,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EnterpriseFlow.Domain\EnterpriseFlow.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

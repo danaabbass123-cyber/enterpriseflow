@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../features/auth/authContext'
 import { useOrganization } from '../features/organizations/organizationContext'
-
+import { usePermissions } from '../features/organizations/usePermissions'
 export function AppShell() {
   const { user, signOut } = useAuth()
   const { organizations, activeOrganization, selectOrganization, clearOrganization } = useOrganization()
   const navigate = useNavigate()
+  const { can } = usePermissions()
 
   function handleSwitch(value: string) {
     if (value === '__other') {
@@ -45,6 +46,7 @@ export function AppShell() {
         <NavLink to="/my-work" className={navLinkClass}>My work</NavLink>
         <NavLink to="/projects" className={navLinkClass}>Projects</NavLink>
         <NavLink to="/members" className={navLinkClass}>Members</NavLink>
+                {can('audit.view') && <NavLink to="/audit-log" className={navLinkClass}>Audit log</NavLink>}
 
         <p className="mt-auto pt-4 text-sm text-zinc-600">{user?.name}</p>
         <button type="button" onClick={() => void handleSignOut()}

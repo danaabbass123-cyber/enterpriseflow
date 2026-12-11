@@ -9,7 +9,7 @@ using EnterpriseFlow.Domain.Tasks;
 using EnterpriseFlow.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-
+using EnterpriseFlow.Domain.Requests;
 namespace EnterpriseFlow.Infrastructure.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext, ICurrentUser currentUser)
@@ -28,7 +28,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<CommentMention> CommentMentions => Set<CommentMention>();
     public DbSet<TaskActivity> TaskActivities => Set<TaskActivity>();
     public DbSet<AuditEntry> AuditLogs => Set<AuditEntry>();
-
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<ApprovalAction> ApprovalActions => Set<ApprovalAction>();
+    public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;

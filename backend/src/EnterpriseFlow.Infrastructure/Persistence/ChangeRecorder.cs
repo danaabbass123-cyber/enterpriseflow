@@ -5,7 +5,7 @@ using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Domain.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-
+using EnterpriseFlow.Domain.Requests;
 namespace EnterpriseFlow.Infrastructure.Persistence;
 
 // Looks at everything EF Core is about to save and turns it into history and audit rows.
@@ -28,7 +28,7 @@ internal static class ChangeRecorder
         foreach (var entry in changeTracker.Entries().ToList())
         {
             // Append-only, enforced here too: history and audit rows can only be ADDED.
-            if (entry.Entity is TaskActivity or AuditEntry)
+            if (entry.Entity is TaskActivity or AuditEntry or ApprovalAction)
             {
                 if (entry.State is EntityState.Modified or EntityState.Deleted)
                     throw new InvalidOperationException("History and audit entries are append-only: they cannot be changed or deleted.");
@@ -101,7 +101,9 @@ internal static class ChangeRecorder
 
         // Never copy secrets (TokenHash, PasswordHash...) into the audit log.
         var properties = entry.Properties
-            .Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.Name.EndsWith("Hash", StringComparison.Ordinal))
+                    .Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsConcurrencyToken
+                        && !p.Metadata.Name.EndsWith("Hash", StringComparison.Ordinal))
+           
             .ToList();
 
         Dictionary<string, object?> changes = entry.State == EntityState.Modified

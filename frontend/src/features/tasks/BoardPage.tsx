@@ -6,12 +6,22 @@ import { useOrganization } from '../organizations/organizationContext'
 import { getMembers } from '../organizations/organizationsApi'
 import { usePermissions } from '../organizations/usePermissions'
 import { getProject } from '../projects/projectsApi'
+import { CommentsSection } from './CommentsSection'
+import { HistoryList } from './HistoryList'
 import { KanbanBoard } from './KanbanBoard'
 import { TaskForm } from './TaskForm'
 import {
   createTask, getBoard, moveErrorMessage, toUpdate, updateTask,
   type Task, type TaskFormValues, type TaskStatus,
 } from './tasksApi'
+
+type PanelTab = 'details' | 'comments' | 'history'
+
+const PANEL_TABS: { id: PanelTab; label: string }[] = [
+  { id: 'details', label: 'Details' },
+  { id: 'comments', label: 'Comments' },
+  { id: 'history', label: 'History' },
+]
 
 export function BoardPage() {
   const { projectId = '' } = useParams()
@@ -24,6 +34,7 @@ export function BoardPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const [tab, setTab] = useState<PanelTab>('details')
   const [reloadCount, setReloadCount] = useState(0)
 
   const project = useQuery({ queryKey: ['project', organizationId, projectId], queryFn: () => getProject(projectId), retry: false })
@@ -48,9 +59,10 @@ export function BoardPage() {
     onSuccess: (saved) => {
       queryClient.setQueryData<Task[]>(boardKey, (old) => old?.map((t) => (t.id === saved.id ? saved : t)))
     },
-    onSettled: async () => {
+    onSettled: async (_data, _error, variables) => {
       await queryClient.invalidateQueries({ queryKey: boardKey })          // get the truth from the server
       await queryClient.invalidateQueries({ queryKey: ['my-tasks', organizationId] })
+      await queryClient.invalidateQueries({ queryKey: ['task-history', organizationId, variables.task.id] })
     },
   })
 
@@ -72,12 +84,18 @@ export function BoardPage() {
     const saved = await updateTask(taskId, values) // values.rowVersion = the version the form was opened with
     queryClient.setQueryData<Task[]>(boardKey, (old) => old?.map((t) => (t.id === saved.id ? saved : t)))
     await queryClient.invalidateQueries({ queryKey: ['my-tasks', organizationId] })
+    await queryClient.invalidateQueries({ queryKey: ['task-history', organizationId, taskId] })
     setOpenTaskId(null)
   }
 
   async function handleReload() {
     await queryClient.refetchQueries({ queryKey: boardKey })
     setReloadCount((c) => c + 1) // a new key = the form re-opens with the latest version
+  }
+
+  function openTask(task: Task) {
+    setOpenTaskId(task.id)
+    setTab('details')
   }
 
   if (project.isPending || board.isPending) return <p className="text-zinc-600">Loading board...</p>
@@ -94,7 +112,7 @@ export function BoardPage() {
   }
 
   const tasks = board.data
-  const openTask = tasks.find((t) => t.id === openTaskId) ?? null
+  const selected = tasks.find((t) => t.id === openTaskId) ?? null
   const memberList = members.data ?? []
 
   return (
@@ -128,38 +146,66 @@ export function BoardPage() {
         tasks={tasks}
         canMove={can('tasks.update')}
         onMove={(task, status) => moveTask.mutate({ task, status })}
-        onOpen={(task) => setOpenTaskId(task.id)}
+        onOpen={openTask}
       />
 
       <p className="text-xs text-zinc-500">
         Tip: drag a card by its handle, or open a task and change its Status (works with the keyboard too).
       </p>
 
-      {openTask && (
+      {selected && (
         <div className="fixed inset-0 z-20 flex justify-end bg-black/30">
           <aside
             role="dialog"
             aria-modal="true"
             aria-labelledby="task-panel-title"
             onKeyDown={(e) => { if (e.key === 'Escape') setOpenTaskId(null) }}
-            className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl"
+            className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-white p-6 shadow-xl"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="task-panel-title" className="text-lg font-semibold">Task details</h2>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="task-panel-title" className="truncate text-lg font-semibold">{selected.title}</h2>
               <button type="button" onClick={() => setOpenTaskId(null)} aria-label="Close task details"
-                className="h-10 w-10 rounded-lg text-xl hover:bg-zinc-100">×</button>
+                className="h-10 w-10 shrink-0 rounded-lg text-xl hover:bg-zinc-100">×</button>
             </div>
-            <TaskForm
-              key={`${openTask.id}-${reloadCount}`}
-              initial={openTask}
-              members={memberList}
-              canAssign={can('tasks.assign')}
-              showStatus
-              submitLabel="Save changes"
-              onSubmit={(values) => handleSave(openTask.id, values)}
-              onCancel={() => setOpenTaskId(null)}
-              onReload={() => void handleReload()}
-            />
+
+            <div role="tablist" aria-label="Task sections" className="mb-4 flex gap-1 border-b border-zinc-200">
+              {PANEL_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`task-tab-${t.id}`}
+                  aria-selected={tab === t.id}
+                  aria-controls={`task-panel-${t.id}`}
+                  onClick={() => setTab(t.id)}
+                  className={`-mb-px h-10 border-b-2 px-3 text-sm ${
+                    tab === t.id ? 'border-zinc-900 font-semibold text-zinc-900' : 'border-transparent text-zinc-600 hover:text-zinc-900'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div role="tabpanel" id={`task-panel-${tab}`} aria-labelledby={`task-tab-${tab}`}>
+              {tab === 'details' && (
+                <TaskForm
+                  key={`${selected.id}-${reloadCount}`}
+                  initial={selected}
+                  members={memberList}
+                  canAssign={can('tasks.assign')}
+                  showStatus
+                  submitLabel="Save changes"
+                  onSubmit={(values) => handleSave(selected.id, values)}
+                  onCancel={() => setOpenTaskId(null)}
+                  onReload={() => void handleReload()}
+                />
+              )}
+              {tab === 'comments' && (
+                <CommentsSection taskId={selected.id} members={memberList} canComment={can('comments.create')} />
+              )}
+              {tab === 'history' && <HistoryList taskId={selected.id} />}
+            </div>
           </aside>
         </div>
       )}

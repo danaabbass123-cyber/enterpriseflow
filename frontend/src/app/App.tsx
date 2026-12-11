@@ -15,6 +15,7 @@ import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
 import { BoardPage } from '../features/tasks/BoardPage'
 import { MyWorkPage } from '../features/tasks/MyWorkPage'
+import { AuditLogPage } from '../features/audit/AuditLogPage'
 const queryClient = new QueryClient()
 
 export function App() {
@@ -39,6 +40,7 @@ export function App() {
                     <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
                     <Route path="/projects/:projectId/board" element={<BoardPage />} />
                     <Route path="/my-work" element={<MyWorkPage />} />
+                                        <Route path="/audit-log" element={<AuditLogPage />} />
                   </Route>
                 </Route>
               </Route>
