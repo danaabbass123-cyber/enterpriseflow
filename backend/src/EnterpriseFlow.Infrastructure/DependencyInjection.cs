@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using EnterpriseFlow.Application.Tasks;
 using EnterpriseFlow.Application.Audit;
 namespace EnterpriseFlow.Infrastructure;
+using EnterpriseFlow.Application.Notifications;
 
 public static class DependencyInjection
 {
@@ -34,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<ILeaveRequestReader, LeaveRequestReader>();
         services.AddScoped<IWorkflowRepository, WorkflowRepository>();
         services.AddScoped<IRequestPeople, RequestPeople>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationReader, NotificationReader>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;

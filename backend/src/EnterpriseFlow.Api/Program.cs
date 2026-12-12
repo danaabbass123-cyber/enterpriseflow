@@ -15,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 using EnterpriseFlow.Application.Projects;
 using EnterpriseFlow.Application.Tasks;
 using EnterpriseFlow.Application.Requests;
+using EnterpriseFlow.Application.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -68,6 +69,9 @@ builder.Services.AddScoped<EditCommentHandler>();
 builder.Services.AddScoped<LeaveRequestHandlers>();
 builder.Services.AddScoped<SetManagerHandler>();
 builder.Services.AddScoped<PublishWorkflowHandler>();
+
+// Notifications
+builder.Services.AddScoped<NotificationHandlers>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -125,6 +129,7 @@ app.MapTaskEndpoints();
 app.MapCommentEndpoints();
 app.MapHistoryEndpoints();
 app.MapRequestEndpoints();
+app.MapNotificationEndpoints();
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {
     id = user.FindFirstValue("sub"),

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using EnterpriseFlow.Domain.Requests;
 using Microsoft.Data.SqlClient;
 namespace EnterpriseFlow.Infrastructure.Persistence;
-
+using EnterpriseFlow.Domain.Notifications;
 public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext, ICurrentUser currentUser)
     : DbContext(options), IUnitOfWork
 {
@@ -34,14 +34,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.
+     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         // Day 8: turn this save's changes into history and audit rows, saved in the SAME transaction.
-        ChangeTracker.DetectChanges();
-        AddRange(ChangeRecorder.CreateRecords(ChangeTracker, currentUser.UserIdOrNull, DateTime.UtcNow));
+                ChangeTracker.DetectChanges();
+        var now = DateTime.UtcNow;
+        var actorId = currentUser.UserIdOrNull;
 
+        // Day 8: history + audit. Day 11: notifications + email outbox. All saved in the SAME transaction.
+        var records = ChangeRecorder.CreateRecords(ChangeTracker, actorId, now);
+        records.AddRange(await NotificationRecorder.CreateRecordsAsync(this, actorId, now, cancellationToken));
+        AddRange(records);
         try
         {
             return await base.SaveChangesAsync(cancellationToken);
