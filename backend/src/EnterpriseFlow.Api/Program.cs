@@ -8,6 +8,7 @@ using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Auth;
 using EnterpriseFlow.Application.Organizations;
 using EnterpriseFlow.Infrastructure;
+using EnterpriseFlow.Infrastructure.Messaging;
 using EnterpriseFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
@@ -72,6 +73,8 @@ builder.Services.AddScoped<PublishWorkflowHandler>();
 
 // Notifications
 builder.Services.AddScoped<NotificationHandlers>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection("Outbox"));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

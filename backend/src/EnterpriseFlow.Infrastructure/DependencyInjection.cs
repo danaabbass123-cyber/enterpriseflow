@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using EnterpriseFlow.Application.Tasks;
 using EnterpriseFlow.Application.Audit;
 namespace EnterpriseFlow.Infrastructure;
+using EnterpriseFlow.Infrastructure.Messaging;
 using EnterpriseFlow.Application.Notifications;
 
 public static class DependencyInjection
@@ -37,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<IRequestPeople, RequestPeople>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationReader, NotificationReader>();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<OutboxDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IOneTimeTokenService, OneTimeTokenService>();
         return services;
