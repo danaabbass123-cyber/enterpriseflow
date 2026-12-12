@@ -16,6 +16,10 @@ import { ProjectsPage } from '../features/projects/ProjectsPage'
 import { BoardPage } from '../features/tasks/BoardPage'
 import { MyWorkPage } from '../features/tasks/MyWorkPage'
 import { AuditLogPage } from '../features/audit/AuditLogPage'
+import { ApprovalSettingsPage } from '../features/requests/ApprovalSettingsPage'
+import { ApprovalsPage } from '../features/requests/ApprovalsPage'
+import { MyRequestsPage } from '../features/requests/MyRequestsPage'
+import { RequestDetailsPage } from '../features/requests/RequestDetailsPage'
 const queryClient = new QueryClient()
 
 export function App() {
@@ -40,7 +44,11 @@ export function App() {
                     <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
                     <Route path="/projects/:projectId/board" element={<BoardPage />} />
                     <Route path="/my-work" element={<MyWorkPage />} />
-                                        <Route path="/audit-log" element={<AuditLogPage />} />
+                    <Route path="/audit-log" element={<AuditLogPage />} />
+                    <Route path="/requests" element={<MyRequestsPage />} />
+                    <Route path="/requests/:requestId" element={<RequestDetailsPage />} />
+                    <Route path="/approvals" element={<ApprovalsPage />} />
+                    <Route path="/settings/approvals" element={<ApprovalSettingsPage />} />
                   </Route>
                 </Route>
               </Route>

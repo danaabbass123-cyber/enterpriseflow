@@ -45,8 +45,13 @@ export function AppShell() {
         <NavLink to="/" end className={navLinkClass}>Dashboard</NavLink>
         <NavLink to="/my-work" className={navLinkClass}>My work</NavLink>
         <NavLink to="/projects" className={navLinkClass}>Projects</NavLink>
+        <NavLink to="/requests" className={navLinkClass}>My requests</NavLink>
+        {can('requests.approve') && <NavLink to="/approvals" className={navLinkClass}>Approvals</NavLink>}
         <NavLink to="/members" className={navLinkClass}>Members</NavLink>
-                {can('audit.view') && <NavLink to="/audit-log" className={navLinkClass}>Audit log</NavLink>}
+              {can('audit.view') && <NavLink to="/audit-log" className={navLinkClass}>Audit log</NavLink>}
+                   {(can('members.manage') || can('workflows.manage')) && (
+          <NavLink to="/settings/approvals" className={navLinkClass}>Approval settings</NavLink>
+        )}   
 
         <p className="mt-auto pt-4 text-sm text-zinc-600">{user?.name}</p>
         <button type="button" onClick={() => void handleSignOut()}
