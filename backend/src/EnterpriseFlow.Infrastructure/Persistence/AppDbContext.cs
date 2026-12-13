@@ -1,19 +1,26 @@
 using System.Reflection;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Common;
+using EnterpriseFlow.Application.Notifications;
 using EnterpriseFlow.Domain.Audit;
 using EnterpriseFlow.Domain.Common;
+using EnterpriseFlow.Domain.Notifications;
 using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Domain.Projects;
+using EnterpriseFlow.Domain.Requests;
 using EnterpriseFlow.Domain.Tasks;
 using EnterpriseFlow.Domain.Users;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using EnterpriseFlow.Domain.Requests;
-using Microsoft.Data.SqlClient;
+
 namespace EnterpriseFlow.Infrastructure.Persistence;
-using EnterpriseFlow.Domain.Notifications;
-public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext, ICurrentUser currentUser)
+
+public class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    ITenantContext tenantContext,
+    ICurrentUser currentUser,
+    IRealtimeNotifier realtime)
     : DbContext(options), IUnitOfWork
 {
     public DbSet<Organization> Organizations => Set<Organization>();
@@ -32,37 +39,57 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<ApprovalAction> ApprovalActions => Set<ApprovalAction>();
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.
-     public DbSet<Notification> Notifications => Set<Notification>();
-    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     private Guid? CurrentOrganizationId => tenantContext.OrganizationId;
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        // Day 8: turn this save's changes into history and audit rows, saved in the SAME transaction.
-                ChangeTracker.DetectChanges();
+        ChangeTracker.DetectChanges();
         var now = DateTime.UtcNow;
         var actorId = currentUser.UserIdOrNull;
 
         // Day 8: history + audit. Day 11: notifications + email outbox. All saved in the SAME transaction.
         var records = ChangeRecorder.CreateRecords(ChangeTracker, actorId, now);
         records.AddRange(await NotificationRecorder.CreateRecordsAsync(this, actorId, now, cancellationToken));
+
+        // Day 11: who must hear about this save? Decided BEFORE saving (afterwards every entry is "Unchanged").
+        var events = RealtimeEvents.Collect(ChangeTracker, records);
         AddRange(records);
+
+        int saved;
         try
         {
-            return await base.SaveChangesAsync(cancellationToken);
+            saved = await base.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
             // Concept 6 + Concept 4: translate EF Core's conflict into the Application's own exception.
             throw new ConcurrencyConflictException();
         }
-                catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
             // A unique index refused a duplicate (2601/2627 are SQL Server's "duplicate key" errors).
             throw new DuplicateKeyException();
         }
+
+        // AFTER the commit only: never announce something that was not saved. Best effort: a lost push is fine.
+        if (events.Count > 0)
+        {
+            try
+            {
+                await realtime.PublishAsync(events, CancellationToken.None);
+            }
+            catch (Exception)
+            {
+                // A push failing must never fail a change that is already saved.
+            }
+        }
+
+        return saved;
     }
 
     // Every DateTime we save is UTC; this makes EF Core say so when reading it back (the "Z" in the JSON).

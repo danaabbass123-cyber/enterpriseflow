@@ -3,20 +3,21 @@ using System.Text;
 using System.Threading.RateLimiting;
 using EnterpriseFlow.Api.Auth;
 using EnterpriseFlow.Api.Endpoints;
+using EnterpriseFlow.Api.Realtime; // Day 11 part 3
 using EnterpriseFlow.Api.Tenancy;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Auth;
+using EnterpriseFlow.Application.Notifications;
 using EnterpriseFlow.Application.Organizations;
+using EnterpriseFlow.Application.Projects;
+using EnterpriseFlow.Application.Requests;
+using EnterpriseFlow.Application.Tasks;
 using EnterpriseFlow.Infrastructure;
 using EnterpriseFlow.Infrastructure.Messaging;
 using EnterpriseFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
-using EnterpriseFlow.Application.Projects;
-using EnterpriseFlow.Application.Tasks;
-using EnterpriseFlow.Application.Requests;
-using EnterpriseFlow.Application.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,7 +61,7 @@ builder.Services.AddScoped<CreateProjectHandler>();
 builder.Services.AddScoped<UpdateProjectHandler>();
 builder.Services.AddScoped<DeleteProjectHandler>();
 
-// Tasks
+// Tasks and comments
 builder.Services.AddScoped<CreateTaskHandler>();
 builder.Services.AddScoped<UpdateTaskHandler>();
 builder.Services.AddScoped<AddCommentHandler>();
@@ -71,10 +72,14 @@ builder.Services.AddScoped<LeaveRequestHandlers>();
 builder.Services.AddScoped<SetManagerHandler>();
 builder.Services.AddScoped<PublishWorkflowHandler>();
 
-// Notifications
+// Notifications and email
 builder.Services.AddScoped<NotificationHandlers>();
 builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection("Outbox"));
+
+// Day 11 part 3: realtime (SignalR)
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -91,6 +96,19 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
+        };
+
+        // Day 11 part 3: browsers cannot put an Authorization header on a WebSocket.
+        // For the hub ONLY, accept ?access_token=...
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"].ToString();
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                    context.Token = token;
+                return Task.CompletedTask;
+            }
         };
     });
 builder.Services.AddAuthorization();
@@ -133,6 +151,7 @@ app.MapCommentEndpoints();
 app.MapHistoryEndpoints();
 app.MapRequestEndpoints();
 app.MapNotificationEndpoints();
+app.MapHub<NotificationsHub>("/hubs/notifications"); // Day 11 part 3
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 {
     id = user.FindFirstValue("sub"),

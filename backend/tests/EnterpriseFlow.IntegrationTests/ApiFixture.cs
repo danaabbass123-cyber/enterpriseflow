@@ -1,10 +1,12 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EnterpriseFlow.Application.Notifications;
 using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +15,7 @@ using Testcontainers.MsSql;
 namespace EnterpriseFlow.IntegrationTests;
 
 public sealed record TestCompany(string Token, Guid OrganizationId);
-public sealed record TestMember(TestCompany Company, Guid UserId);
+public sealed record TestMember(TestCompany Company, Guid UserId, string Email);
 
 // Starts ONE SQL Server container and ONE in-memory API for all tests,
 // and creates two companies: Acme (Dana is Owner) and Beta (Ali is Owner).
@@ -28,6 +30,8 @@ public sealed class ApiFixture : IDisposable
 
     public HttpClient Client { get; private set; } = null!;
     public IServiceProvider Services => _factory!.Services;
+    public TestServer Server => _factory!.Server;                                    // Day 11: for the SignalR client
+    public FakeEmailSender Emails => Services.GetRequiredService<FakeEmailSender>(); // Day 11: the emails "sent"
     public TestCompany Acme { get; private set; } = null!;
     public TestCompany Beta { get; private set; } = null!;
 
@@ -49,6 +53,16 @@ public sealed class ApiFixture : IDisposable
                 builder.UseEnvironment("Testing");
                 builder.UseSetting("ConnectionStrings:Default", connectionString);
                 builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-long-enough-0123456789-abcdef");
+
+                // Day 11: no background timer in tests; each test runs the outbox worker itself.
+                builder.UseSetting("Outbox:Enabled", "false");
+
+                // Day 11: a fake email sender instead of SMTP (no Mailpit needed, works on GitHub).
+                builder.ConfigureTestServices(services =>
+                {
+                    services.AddSingleton<FakeEmailSender>();
+                    services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
+                });
             });
 
             using (var scope = _factory.Services.CreateScope())
@@ -94,7 +108,7 @@ public sealed class ApiFixture : IDisposable
             var me = await (await SendAsync(HttpMethod.Get, "/api/me", login.AccessToken, null))
                 .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<IdResponse>();
 
-            _acmeMember = new TestMember(new TestCompany(login.AccessToken, Acme.OrganizationId), me!.Id);
+            _acmeMember = new TestMember(new TestCompany(login.AccessToken, Acme.OrganizationId), me!.Id, email);
             return _acmeMember;
         }
         finally
