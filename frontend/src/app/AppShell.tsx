@@ -2,6 +2,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../features/auth/authContext'
 import { useOrganization } from '../features/organizations/organizationContext'
 import { usePermissions } from '../features/organizations/usePermissions'
+import { NotificationBell } from '../features/notifications/NotificationBell'
+import { RealtimeConnection } from '../features/realtime/RealtimeConnection'
 export function AppShell() {
   const { user, signOut } = useAuth()
   const { organizations, activeOrganization, selectOrganization, clearOrganization } = useOrganization()
@@ -41,6 +43,9 @@ export function AppShell() {
           ))}
           <option value="__other">+ Create or choose another…</option>
         </select>
+        
+        <NotificationBell />
+        <RealtimeConnection />
 
         <NavLink to="/" end className={navLinkClass}>Dashboard</NavLink>
         <NavLink to="/my-work" className={navLinkClass}>My work</NavLink>

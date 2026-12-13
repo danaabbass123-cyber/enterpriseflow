@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:5233',
       '/health': 'http://localhost:5233',
+       '/hubs': { target: 'http://localhost:5233', ws: true },
     },
   },
 })

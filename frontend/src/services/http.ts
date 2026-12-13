@@ -22,6 +22,11 @@ export function hasAccessToken() {
   return accessToken !== null
 }
 
+// For the SignalR connection, which must put the token in the URL (Day 11 part 3).
+export function getAccessToken() {
+  return accessToken
+}
+
 export function getActiveOrganizationId() {
   return activeOrganizationId
 }
