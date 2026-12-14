@@ -15,6 +15,7 @@ public class OrganizationMember : ITenantOwned, IAuditable
     public Guid UserId { get; private set; }
     public Guid RoleId { get; private set; }
     public Guid? ManagerUserId { get; private set; }
+     public Guid? DepartmentId { get; private set; }
     public MemberStatus Status { get; private set; }
     public DateTime JoinedAt { get; private set; }
 
@@ -37,6 +38,7 @@ public class OrganizationMember : ITenantOwned, IAuditable
 
     public void SetManager(Guid? managerUserId) => ManagerUserId = managerUserId;
 
+    public void AssignDepartment(Guid? departmentId) => DepartmentId = departmentId;
     public void Remove() => Status = MemberStatus.Removed;
 
     // A removed member who is invited again gets the same row back (the unique index allows one row per user per org).

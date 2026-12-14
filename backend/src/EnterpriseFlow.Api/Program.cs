@@ -55,6 +55,7 @@ builder.Services.AddScoped<InviteMemberHandler>();
 builder.Services.AddScoped<AcceptInvitationHandler>();
 builder.Services.AddScoped<ChangeMemberRoleHandler>();
 builder.Services.AddScoped<RemoveMemberHandler>();
+builder.Services.AddScoped<DepartmentHandlers>();
 
 // Projects
 builder.Services.AddScoped<CreateProjectHandler>();
@@ -145,6 +146,7 @@ app.MapHealthChecks("/health");
 app.MapAuthEndpoints();
 app.MapOrganizationEndpoints();
 app.MapMemberEndpoints();
+app.MapDepartmentEndpoints();
 app.MapProjectEndpoints();
 app.MapTaskEndpoints();
 app.MapCommentEndpoints();

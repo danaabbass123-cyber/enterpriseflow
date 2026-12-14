@@ -1,3 +1,4 @@
+using EnterpriseFlow.Application.Organizations;
 using EnterpriseFlow.Application.Requests;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Projects;
@@ -38,6 +39,8 @@ public static class DependencyInjection
         services.AddScoped<IRequestPeople, RequestPeople>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationReader, NotificationReader>();
+        services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+        services.AddScoped<IDepartmentReader, DepartmentReader>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
