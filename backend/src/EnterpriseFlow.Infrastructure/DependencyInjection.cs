@@ -12,6 +12,8 @@ using EnterpriseFlow.Application.Audit;
 namespace EnterpriseFlow.Infrastructure;
 using EnterpriseFlow.Infrastructure.Messaging;
 using EnterpriseFlow.Application.Notifications;
+using EnterpriseFlow.Application.Reports;
+using EnterpriseFlow.Infrastructure.Reports;
 
 public static class DependencyInjection
 {
@@ -41,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<INotificationReader, NotificationReader>();
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<IDepartmentReader, DepartmentReader>();
+        services.AddScoped<IReportReader, ReportReader>();
+        services.AddSingleton<IReportExporter, ReportExporter>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());

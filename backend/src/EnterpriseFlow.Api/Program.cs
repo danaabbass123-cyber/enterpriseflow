@@ -10,6 +10,7 @@ using EnterpriseFlow.Application.Auth;
 using EnterpriseFlow.Application.Notifications;
 using EnterpriseFlow.Application.Organizations;
 using EnterpriseFlow.Application.Projects;
+using EnterpriseFlow.Application.Reports;
 using EnterpriseFlow.Application.Requests;
 using EnterpriseFlow.Application.Tasks;
 using EnterpriseFlow.Infrastructure;
@@ -56,6 +57,7 @@ builder.Services.AddScoped<AcceptInvitationHandler>();
 builder.Services.AddScoped<ChangeMemberRoleHandler>();
 builder.Services.AddScoped<RemoveMemberHandler>();
 builder.Services.AddScoped<DepartmentHandlers>();
+builder.Services.AddScoped<ReportHandlers>();
 
 // Projects
 builder.Services.AddScoped<CreateProjectHandler>();
@@ -147,6 +149,7 @@ app.MapAuthEndpoints();
 app.MapOrganizationEndpoints();
 app.MapMemberEndpoints();
 app.MapDepartmentEndpoints();
+app.MapReportEndpoints();
 app.MapProjectEndpoints();
 app.MapTaskEndpoints();
 app.MapCommentEndpoints();
