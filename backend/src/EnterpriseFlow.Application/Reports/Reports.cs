@@ -41,11 +41,20 @@ public interface IReportExporter
     byte[] ToPdf(ReportOverview report);
 }
 
+// Day 12: a short-lived cache of finished reports (Redis). Optional: when it fails, the database answers.
+public interface IReportCache
+{
+    Task<ReportOverview?> GetAsync(Guid organizationId, string key, CancellationToken cancellationToken);
+    Task SetAsync(Guid organizationId, string key, ReportOverview report, CancellationToken cancellationToken);
+    Task InvalidateAsync(Guid organizationId, CancellationToken cancellationToken);
+}
+
 // ---------- the use case ----------
 
 public sealed class ReportHandlers(
     IReportReader reader,
     IReportExporter exporter,
+    IReportCache cache,
     IDepartmentRepository departments,
     IMembershipReader memberships,
     ITenantContext tenant,
@@ -65,14 +74,25 @@ public sealed class ReportHandlers(
             return Result<ReportOverview>.Failure(Invalid("to", "Choose a period of one year or less."));
 
         // Every ID in a request is client input: both filters must belong to THIS organization.
+        // These checks run on EVERY request, before the cache: a cached report is never a way around them.
+        var organizationId = tenant.OrganizationId!.Value;
         if (query.DepartmentId is { } departmentId && await departments.GetAsync(departmentId, ct) is null)
             return Result<ReportOverview>.Failure(Invalid("departmentId", "Choose a department of this organization."));
         if (query.MemberId is { } memberId &&
-            await memberships.GetActiveMembershipAsync(memberId, tenant.OrganizationId!.Value, ct) is null)
+            await memberships.GetActiveMembershipAsync(memberId, organizationId, ct) is null)
             return Result<ReportOverview>.Failure(Invalid("memberId", "Choose a member of this organization."));
 
-        return Result<ReportOverview>.Success(
-            await reader.GetOverviewAsync(from, to, query.DepartmentId, query.MemberId, currentUser.UserId, ct));
+        // The cache key holds everything that changes the answer. The organization is added by the cache itself
+        // (Concept 1: never one company's numbers for another); the user is here because "waiting for you" is personal.
+        var userId = currentUser.UserId;
+        var key = $"{from:yyyy-MM-dd}|{to:yyyy-MM-dd}|{query.DepartmentId}|{query.MemberId}|{userId}";
+
+        if (await cache.GetAsync(organizationId, key, ct) is { } cached)
+            return Result<ReportOverview>.Success(cached);
+
+        var report = await reader.GetOverviewAsync(from, to, query.DepartmentId, query.MemberId, userId, ct);
+        await cache.SetAsync(organizationId, key, report, ct);
+        return Result<ReportOverview>.Success(report);
     }
 
     // The SAME report, in another format: the export can never disagree with the screen.

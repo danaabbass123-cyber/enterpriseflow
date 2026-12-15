@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IDepartmentReader, DepartmentReader>();
         services.AddScoped<IReportReader, ReportReader>();
         services.AddSingleton<IReportExporter, ReportExporter>();
+                services.AddSingleton<IReportCache, ReportCache>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());

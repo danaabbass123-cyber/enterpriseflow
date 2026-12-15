@@ -1,7 +1,7 @@
-# Demo helpers for testing the API from PowerShell (DEVELOPMENT ONLY: uses the local test accounts).
-# Load in any new terminal with:  iex (Get-Content C:\dev\enterpriseflow\scripts\demo-helpers.ps1 -Raw)
-
-$api = "http://localhost:5233"
+# Demo helpers (DEVELOPMENT ONLY: local test accounts). Load with:
+#   iex (Get-Content C:\dev\enterpriseflow\scripts\demo-helpers.ps1 -Raw)
+$ProgressPreference = 'SilentlyContinue'
+$global:api = "http://localhost:5233"
 
 function Invoke-Api($Method, $Path, $Token, $Org, $Body, $Extra = @{}) {
     $headers = @{ Authorization = "Bearer $Token" } + $Extra
@@ -22,26 +22,21 @@ function Invoke-Api($Method, $Path, $Token, $Org, $Body, $Extra = @{}) {
         [pscustomobject]@{ Status = [int]$_.Exception.Response.StatusCode; Body = $text }
     }
 }
-
 function Get-Token($Email) {
     $body = @{ email = $Email; password = "Secret12345" } | ConvertTo-Json
     (Invoke-RestMethod -Method Post -Uri "$api/api/auth/login" -ContentType "application/json" -Body $body).accessToken
 }
-
 function Get-OrgId($Token, $Name) {
-    $o = (Invoke-Api GET "/api/me/organizations" $Token).Body | Where-Object { $_.name -eq $Name }
-    $o.id
+    ((Invoke-Api GET "/api/me/organizations" $Token).Body | Where-Object { $_.name -eq $Name }).id
 }
-
-# Fresh logins (tokens live 15 minutes: run "Connect-Demo" again when you get 401s).
+# Tokens live 15 minutes: run Connect-Demo again when you get 401s.
 function Connect-Demo {
-    $script:dana   = Get-Token "dana@acme.com"
-    $script:ali    = Get-Token "ali@beta.com"
-    $script:danaId = (Invoke-Api GET "/api/me" $script:dana).Body.id
-    $script:aliId  = (Invoke-Api GET "/api/me" $script:ali).Body.id
-    $script:acme   = Get-OrgId $script:dana "Acme Corp"
-    $script:beta   = Get-OrgId $script:ali "Beta Ltd"
-    "Logged in. Acme: $script:acme | Beta: $script:beta"
+    $global:dana   = Get-Token "dana@acme.com"
+    $global:ali    = Get-Token "ali@beta.com"
+    $global:danaId = (Invoke-Api GET "/api/me" $global:dana).Body.id
+    $global:aliId  = (Invoke-Api GET "/api/me" $global:ali).Body.id
+    $global:acme   = Get-OrgId $global:dana "Acme Corp"
+    $global:beta   = Get-OrgId $global:ali "Beta Ltd"
+    "Logged in. Acme: $global:acme | Beta: $global:beta"
 }
-
 Connect-Demo

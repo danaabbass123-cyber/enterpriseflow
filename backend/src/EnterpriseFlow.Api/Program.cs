@@ -59,6 +59,18 @@ builder.Services.AddScoped<RemoveMemberHandler>();
 builder.Services.AddScoped<DepartmentHandlers>();
 builder.Services.AddScoped<ReportHandlers>();
 
+// Day 12: the report cache. Redis when a "Redis" connection string exists (Development),
+// otherwise an in-memory cache (the tests). abortConnect=false: the API starts even if Redis is down.
+var redisConnection = builder.Configuration.GetConnectionString("Redis");
+if (string.IsNullOrWhiteSpace(redisConnection))
+    builder.Services.AddDistributedMemoryCache();
+else
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = $"{redisConnection},abortConnect=false,connectTimeout=1000,syncTimeout=1000";
+        options.InstanceName = "enterpriseflow:";
+    });
+
 // Projects
 builder.Services.AddScoped<CreateProjectHandler>();
 builder.Services.AddScoped<UpdateProjectHandler>();

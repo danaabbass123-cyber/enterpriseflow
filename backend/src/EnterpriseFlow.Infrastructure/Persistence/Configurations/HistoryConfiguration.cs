@@ -1,3 +1,4 @@
+
 using EnterpriseFlow.Domain.Audit;
 using EnterpriseFlow.Domain.Organizations;
 using EnterpriseFlow.Domain.Tasks;
@@ -19,6 +20,15 @@ public class TaskActivityConfiguration : IEntityTypeConfiguration<TaskActivity>
         builder.Property(a => a.NewValue).HasMaxLength(4000);
 
         builder.HasIndex(a => new { a.OrganizationId, a.TaskId, a.CreatedAt }); // the History tab
+
+        // Day 12: the dashboard's activity feed (newest first). SQL Server reads the newest rows and stops after 15.
+        builder.HasIndex(a => new { a.OrganizationId, a.CreatedAt }, "IX_TaskActivities_Feed");
+
+        // Day 12: "tasks completed per week". A FILTERED index: it only contains the "Status -> Done" rows,
+        // already sorted by date, plus UserId for the people filter. Small, and exactly what the query needs.
+        builder.HasIndex(a => new { a.OrganizationId, a.CreatedAt }, "IX_TaskActivities_Completions")
+            .HasFilter("[Kind] = N'Changed' AND [Field] = N'Status' AND [NewValue] = N'Done'")
+            .IncludeProperties(a => a.UserId);
 
         builder.HasOne<Organization>().WithMany().HasForeignKey(a => a.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<TaskItem>().WithMany().HasForeignKey(a => a.TaskId).OnDelete(DeleteBehavior.Restrict);

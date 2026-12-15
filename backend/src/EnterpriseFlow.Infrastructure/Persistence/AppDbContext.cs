@@ -2,6 +2,7 @@ using System.Reflection;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Common;
 using EnterpriseFlow.Application.Notifications;
+using EnterpriseFlow.Application.Reports;
 using EnterpriseFlow.Domain.Audit;
 using EnterpriseFlow.Domain.Common;
 using EnterpriseFlow.Domain.Notifications;
@@ -10,6 +11,7 @@ using EnterpriseFlow.Domain.Projects;
 using EnterpriseFlow.Domain.Requests;
 using EnterpriseFlow.Domain.Tasks;
 using EnterpriseFlow.Domain.Users;
+using EnterpriseFlow.Infrastructure.Reports;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -20,7 +22,8 @@ public class AppDbContext(
     DbContextOptions<AppDbContext> options,
     ITenantContext tenantContext,
     ICurrentUser currentUser,
-    IRealtimeNotifier realtime)
+    IRealtimeNotifier realtime,
+    IReportCache reportCache)
     : DbContext(options), IUnitOfWork
 {
     public DbSet<Organization> Organizations => Set<Organization>();
@@ -57,8 +60,10 @@ public class AppDbContext(
         var records = ChangeRecorder.CreateRecords(ChangeTracker, actorId, now);
         records.AddRange(await NotificationRecorder.CreateRecordsAsync(this, actorId, now, cancellationToken));
 
-        // Day 11: who must hear about this save? Decided BEFORE saving (afterwards every entry is "Unchanged").
+        // Decided BEFORE saving (afterwards every entry is "Unchanged"):
+        // Day 11: who must hear about this save? Day 12: whose dashboard numbers are now out of date?
         var events = RealtimeEvents.Collect(ChangeTracker, records);
+        var reportOrganizations = ReportChanges.Collect(ChangeTracker);
         AddRange(records);
 
         int saved;
@@ -77,7 +82,12 @@ public class AppDbContext(
             throw new DuplicateKeyException();
         }
 
-        // AFTER the commit only: never announce something that was not saved. Best effort: a lost push is fine.
+        // AFTER the commit only: never announce (or invalidate for) something that was not saved.
+        // Day 12: new version for each affected organization = their cached reports stop matching.
+        // InvalidateAsync never throws: a cache problem must never fail a change that is already saved.
+        foreach (var organizationId in reportOrganizations)
+            await reportCache.InvalidateAsync(organizationId, CancellationToken.None);
+
         if (events.Count > 0)
         {
             try

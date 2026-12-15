@@ -904,6 +904,13 @@ namespace EnterpriseFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrganizationId", "TaskId", "CreatedAt");
 
+                    b.HasIndex(new[] { "OrganizationId", "CreatedAt" }, "IX_TaskActivities_Completions")
+                        .HasFilter("[Kind] = N'Changed' AND [Field] = N'Status' AND [NewValue] = N'Done'");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "OrganizationId", "CreatedAt" }, "IX_TaskActivities_Completions"), new[] { "UserId" });
+
+                    b.HasIndex(new[] { "OrganizationId", "CreatedAt" }, "IX_TaskActivities_Feed");
+
                     b.ToTable("TaskActivities", (string)null);
                 });
 
