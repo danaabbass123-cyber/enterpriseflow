@@ -53,6 +53,9 @@ export function AppShell() {
         <NavLink to="/requests" className={navLinkClass}>My requests</NavLink>
         {can('requests.approve') && <NavLink to="/approvals" className={navLinkClass}>Approvals</NavLink>}
         <NavLink to="/members" className={navLinkClass}>Members</NavLink>
+                {(can('org.manage') || can('members.manage')) && (
+          <NavLink to="/settings/departments" className={navLinkClass}>Departments</NavLink>
+        )}
               {can('audit.view') && <NavLink to="/audit-log" className={navLinkClass}>Audit log</NavLink>}
                    {(can('members.manage') || can('workflows.manage')) && (
           <NavLink to="/settings/approvals" className={navLinkClass}>Approval settings</NavLink>

@@ -43,13 +43,13 @@ export function RealtimeConnection() {
           refresh(['notifications', organizationId])
           break
         case 'task':
-          refresh(['tasks', organizationId, event.parentId], ['my-tasks', organizationId], ['task-history', organizationId, event.id])
+                   refresh(['tasks', organizationId, event.parentId], ['my-tasks', organizationId], ['task-history', organizationId, event.id], ['report', organizationId])
           break
         case 'comment':
           refresh(['comments', organizationId, event.id], ['task-history', organizationId, event.id])
           break
         case 'request':
-          refresh(['request', organizationId, event.id], ['my-requests', organizationId], ['approvals', organizationId])
+                   refresh(['request', organizationId, event.id], ['my-requests', organizationId], ['approvals', organizationId], ['report', organizationId])
           break
       }
     })

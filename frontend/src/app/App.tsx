@@ -4,7 +4,6 @@ import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { SignInPage } from '../features/auth/SignInPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
-import { HomePage } from '../features/home/HomePage'
 import { MembersPage } from '../features/members/MembersPage'
 import { AcceptInvitePage } from '../features/organizations/AcceptInvitePage'
 import { ChooseOrganizationPage } from '../features/organizations/ChooseOrganizationPage'
@@ -20,6 +19,8 @@ import { ApprovalSettingsPage } from '../features/requests/ApprovalSettingsPage'
 import { ApprovalsPage } from '../features/requests/ApprovalsPage'
 import { MyRequestsPage } from '../features/requests/MyRequestsPage'
 import { RequestDetailsPage } from '../features/requests/RequestDetailsPage'
+import { DashboardPage } from '../features/reports/DashboardPage'
+import { DepartmentsPage } from '../features/departments/DepartmentsPage'
 const queryClient = new QueryClient()
 
 export function App() {
@@ -38,8 +39,9 @@ export function App() {
 
                 <Route element={<RequireOrganization />}>
                   <Route element={<AppShell />}>
-                    <Route path="/" element={<HomePage />} />
+                    <Route path="/" element={<DashboardPage />} />
                     <Route path="/members" element={<MembersPage />} />
+                    <Route path="/settings/departments" element={<DepartmentsPage />} />
                     <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
                     <Route path="/projects/:projectId/board" element={<BoardPage />} />
