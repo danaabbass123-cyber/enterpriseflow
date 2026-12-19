@@ -52,6 +52,10 @@ function describe(a: TaskActivity): string {
       return 'commented'
     case 'CommentEdited':
       return 'edited a comment:'
+          case 'Attached':
+      return `attached the file "${a.newValue}"`
+    case 'AttachmentRemoved':
+      return `removed the file "${a.oldValue}"`
     default:
       if (a.field === 'IsDeleted') return a.newValue === 'True' ? 'deleted the task' : 'restored the task'
       return `changed ${FIELD_LABELS[a.field ?? ''] ?? a.field} from ${show(a.field, a.oldValue)} to ${show(a.field, a.newValue)}`

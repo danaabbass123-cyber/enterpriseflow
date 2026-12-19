@@ -7,6 +7,7 @@ import { getMembers } from '../organizations/organizationsApi'
 import { usePermissions } from '../organizations/usePermissions'
 import { getProject } from '../projects/projectsApi'
 import { CommentsSection } from './CommentsSection'
+import { AttachmentsSection } from './AttachmentsSection'
 import { HistoryList } from './HistoryList'
 import { KanbanBoard } from './KanbanBoard'
 import { TaskForm } from './TaskForm'
@@ -15,14 +16,14 @@ import {
   type Task, type TaskFormValues, type TaskStatus,
 } from './tasksApi'
 
-type PanelTab = 'details' | 'comments' | 'history'
+type PanelTab = 'details' | 'comments' | 'history' | 'files'
 
 const PANEL_TABS: { id: PanelTab; label: string }[] = [
   { id: 'details', label: 'Details' },
   { id: 'comments', label: 'Comments' },
   { id: 'history', label: 'History' },
+  { id: 'files', label: 'Files' },
 ]
-
 export function BoardPage() {
   const { projectId = '' } = useParams()
   const { activeOrganization } = useOrganization()
@@ -205,6 +206,7 @@ export function BoardPage() {
                 <CommentsSection taskId={selected.id} members={memberList} canComment={can('comments.create')} />
               )}
               {tab === 'history' && <HistoryList taskId={selected.id} />}
+                            {tab === 'files' && <AttachmentsSection taskId={selected.id} />}
             </div>
           </aside>
         </div>

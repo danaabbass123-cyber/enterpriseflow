@@ -217,6 +217,8 @@ function describe(a: ActivityItem): string {
   if (a.kind === 'Created') return `${who} created “${a.taskTitle}”`
   if (a.kind === 'Commented') return `${who} commented on “${a.taskTitle}”`
   if (a.kind === 'CommentEdited') return `${who} edited a comment on “${a.taskTitle}”`
+    if (a.kind === 'Attached') return `${who} attached “${a.newValue}” to “${a.taskTitle}”`
+  if (a.kind === 'AttachmentRemoved') return `${who} removed “${a.oldValue}” from “${a.taskTitle}”`
   if (a.field === 'Status' && a.oldValue && a.newValue)
     return `${who} moved “${a.taskTitle}” from ${STATUS_NAMES[a.oldValue] ?? a.oldValue} to ${STATUS_NAMES[a.newValue] ?? a.newValue}`
   if (a.field === 'Assignee') return `${who} changed who “${a.taskTitle}” is assigned to`
