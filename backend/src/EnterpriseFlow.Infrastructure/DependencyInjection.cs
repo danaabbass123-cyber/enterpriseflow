@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IProjectReader, ProjectReader>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITaskReader, TaskReader>();
+               services.AddScoped<IAttachmentRepository, AttachmentRepository>();
+        services.AddScoped<IAttachmentReader, AttachmentReader>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ICommentReader, CommentReader>();
         services.AddScoped<ITaskHistoryReader, TaskHistoryReader>();
@@ -45,7 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IDepartmentReader, DepartmentReader>();
         services.AddScoped<IReportReader, ReportReader>();
         services.AddSingleton<IReportExporter, ReportExporter>();
-                services.AddSingleton<IReportCache, ReportCache>();
+        services.AddSingleton<IReportCache, ReportCache>();
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());

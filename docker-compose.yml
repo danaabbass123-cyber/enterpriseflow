@@ -20,5 +20,12 @@ services:
       - "8025:8025"
       - "1025:1025"
 
+  # Day 13: Azure Blob Storage emulator, for task attachments (port 10000).
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.33.0
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --skipApiVersionCheck --loose
+    ports:
+      - "10000:10000"
+
 volumes:
   sqldata:

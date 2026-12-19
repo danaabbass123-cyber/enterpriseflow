@@ -39,6 +39,7 @@ public class AppDbContext(
     public DbSet<TaskComment> TaskComments => Set<TaskComment>();
     public DbSet<CommentMention> CommentMentions => Set<CommentMention>();
     public DbSet<TaskActivity> TaskActivities => Set<TaskActivity>();
+    public DbSet<TaskAttachment> TaskAttachments => Set<TaskAttachment>();
     public DbSet<AuditEntry> AuditLogs => Set<AuditEntry>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<ApprovalAction> ApprovalActions => Set<ApprovalAction>();

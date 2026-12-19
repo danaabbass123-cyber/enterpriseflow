@@ -19,6 +19,7 @@ using EnterpriseFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
+using EnterpriseFlow.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -81,6 +82,17 @@ builder.Services.AddScoped<CreateTaskHandler>();
 builder.Services.AddScoped<UpdateTaskHandler>();
 builder.Services.AddScoped<AddCommentHandler>();
 builder.Services.AddScoped<EditCommentHandler>();
+builder.Services.AddScoped<AttachmentHandlers>();
+
+// Day 13: file storage. Azure Blob Storage (Azurite locally) when a "Blobs" connection string exists.
+// In-memory only for tests and experiments, NEVER in Production (the files would vanish on every restart).
+var blobConnection = builder.Configuration.GetConnectionString("Blobs");
+if (!string.IsNullOrWhiteSpace(blobConnection))
+    builder.Services.AddSingleton<IFileStorage>(_ => BlobFileStorage.Create(blobConnection));
+else if (builder.Environment.IsProduction())
+    throw new InvalidOperationException("Connection string 'Blobs' is missing.");
+else
+    builder.Services.AddSingleton<IFileStorage, InMemoryFileStorage>();
 
 // Requests and approvals
 builder.Services.AddScoped<LeaveRequestHandlers>();
@@ -165,6 +177,7 @@ app.MapReportEndpoints();
 app.MapProjectEndpoints();
 app.MapTaskEndpoints();
 app.MapCommentEndpoints();
+app.MapAttachmentEndpoints();
 app.MapHistoryEndpoints();
 app.MapRequestEndpoints();
 app.MapNotificationEndpoints();

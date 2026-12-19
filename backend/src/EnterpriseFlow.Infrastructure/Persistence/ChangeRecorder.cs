@@ -43,6 +43,9 @@ internal static class ChangeRecorder
                 case TaskComment comment:
                     records.AddRange(ForComment(entry, comment, userId, now));
                     break;
+                                    case TaskAttachment attachment:
+                    records.AddRange(ForAttachment(entry, attachment, userId, now));
+                    break;
             }
 
             if (entry.Entity is IAuditable && ForAudit(entry, userId, now) is { } audit)
@@ -88,7 +91,16 @@ internal static class ChangeRecorder
                 Format(content.OriginalValue), Format(content.CurrentValue), now);
         }
     }
-
+    // Day 13: attaching and removing files shows in the task's history (US-20).
+    private static IEnumerable<TaskActivity> ForAttachment(EntityEntry entry, TaskAttachment attachment, Guid? userId, DateTime now)
+    {
+        if (entry.State == EntityState.Added)
+            yield return TaskActivity.Create(attachment.OrganizationId, attachment.TaskId, userId,
+                "Attached", "Attachment", null, attachment.FileName, now);
+        else if (entry.State == EntityState.Deleted)
+            yield return TaskActivity.Create(attachment.OrganizationId, attachment.TaskId, userId,
+                "AttachmentRemoved", "Attachment", attachment.FileName, null, now);
+    }
     private static AuditEntry? ForAudit(EntityEntry entry, Guid? userId, DateTime now)
     {
         if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) return null;

@@ -4,6 +4,7 @@ import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { SignInPage } from '../features/auth/SignInPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
+
 import { MembersPage } from '../features/members/MembersPage'
 import { AcceptInvitePage } from '../features/organizations/AcceptInvitePage'
 import { ChooseOrganizationPage } from '../features/organizations/ChooseOrganizationPage'
