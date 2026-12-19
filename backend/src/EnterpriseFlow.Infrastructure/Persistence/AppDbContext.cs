@@ -15,7 +15,7 @@ using EnterpriseFlow.Infrastructure.Reports;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-
+using EnterpriseFlow.Domain.Platform;
 namespace EnterpriseFlow.Infrastructure.Persistence;
 
 public class AppDbContext(
@@ -46,6 +46,7 @@ public class AppDbContext(
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+        public DbSet<PlatformAuditEntry> PlatformAuditLog => Set<PlatformAuditEntry>();
 
     // Read by the tenant filter on EVERY query.
     // No verified organization (null) = the filter matches nothing. Safe by default.

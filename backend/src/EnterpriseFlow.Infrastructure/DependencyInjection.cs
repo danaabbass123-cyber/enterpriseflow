@@ -1,3 +1,4 @@
+using EnterpriseFlow.Application.Platform;
 using EnterpriseFlow.Application.Organizations;
 using EnterpriseFlow.Application.Requests;
 using EnterpriseFlow.Application.Abstractions;
@@ -31,8 +32,11 @@ public static class DependencyInjection
         services.AddScoped<IProjectReader, ProjectReader>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<ITaskReader, TaskReader>();
-               services.AddScoped<IAttachmentRepository, AttachmentRepository>();
+        services.AddScoped<IAttachmentRepository, AttachmentRepository>();
         services.AddScoped<IAttachmentReader, AttachmentReader>();
+        services.AddScoped<IPlatformReader, PlatformReader>();
+        services.AddScoped<IPlatformRepository, PlatformRepository>();
+        services.AddScoped<IOrganizationStatusReader, OrganizationStatusReader>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ICommentReader, CommentReader>();
         services.AddScoped<ITaskHistoryReader, TaskHistoryReader>();

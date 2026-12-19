@@ -20,6 +20,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using EnterpriseFlow.Infrastructure.Storage;
+using EnterpriseFlow.Application.Platform;
+using EnterpriseFlow.Domain.Users;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,6 +86,7 @@ builder.Services.AddScoped<UpdateTaskHandler>();
 builder.Services.AddScoped<AddCommentHandler>();
 builder.Services.AddScoped<EditCommentHandler>();
 builder.Services.AddScoped<AttachmentHandlers>();
+builder.Services.AddScoped<PlatformHandlers>();
 
 // Day 13: file storage. Azure Blob Storage (Azurite locally) when a "Blobs" connection string exists.
 // In-memory only for tests and experiments, NEVER in Production (the files would vanish on every restart).
@@ -156,6 +160,28 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// Day 13: SERVER-ONLY commands. There is deliberately NO API endpoint that can make someone a platform admin.
+//   dotnet run --project src/EnterpriseFlow.Api -- make-platform-admin dana@acme.com
+//   dotnet run --project src/EnterpriseFlow.Api -- remove-platform-admin dana@acme.com
+if (args.Length == 2 && args[0] is "make-platform-admin" or "remove-platform-admin")
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var email = User.NormalizeEmail(args[1]);
+    var user = await db.Users.SingleOrDefaultAsync(u => u.Email == email);
+    if (user is null)
+    {
+        Console.WriteLine($"No user with the email {email}.");
+        return;
+    }
+
+    if (args[0] == "make-platform-admin") user.MakePlatformAdmin();
+    else user.RemovePlatformAdmin();
+    await db.SaveChangesAsync();
+    Console.WriteLine($"{user.Email}: platform administrator = {user.IsPlatformAdmin}");
+    return;
+}
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -178,6 +204,7 @@ app.MapProjectEndpoints();
 app.MapTaskEndpoints();
 app.MapCommentEndpoints();
 app.MapAttachmentEndpoints();
+app.MapPlatformEndpoints();
 app.MapHistoryEndpoints();
 app.MapRequestEndpoints();
 app.MapNotificationEndpoints();

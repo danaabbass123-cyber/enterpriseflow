@@ -9,6 +9,12 @@ public class Organization : IAuditable
     public string Slug { get; private set; } = string.Empty;
     public DateTime CreatedAt { get; private set; }
 
+    // Day 13: a platform admin can suspend a whole company (checked on EVERY request by the tenant middleware).
+    public const int MaxReasonLength = 500;
+    public bool IsSuspended { get; private set; }
+    public DateTime? SuspendedAt { get; private set; }
+    public string? SuspensionReason { get; private set; }
+
     private Organization() { } // used by EF Core only
 
     public static Organization Create(string name, string slug)
@@ -25,5 +31,19 @@ public class Organization : IAuditable
             Slug = slug.Trim().ToLowerInvariant(),
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    public void Suspend(string reason, DateTime now)
+    {
+        IsSuspended = true;
+        SuspendedAt = now;
+        SuspensionReason = reason.Trim();
+    }
+
+    public void Reactivate()
+    {
+        IsSuspended = false;
+        SuspendedAt = null;
+        SuspensionReason = null;
     }
 }

@@ -20,6 +20,9 @@ public class User
     public DateTime? LockoutEndsAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Day 13: set ONLY by the server command (make-platform-admin). No API endpoint can change it.
+    public bool IsPlatformAdmin { get; private set; }
+
     private User() { } // used by EF Core only
 
     public static User Create(string email, string displayName, string passwordHash, DateTime now)
@@ -61,4 +64,22 @@ public class User
         FailedLoginCount = 0;
         LockoutEndsAt = null;
     }
+
+    // ---------- Day 13: platform administration ----------
+
+    // Login and refresh already refuse a non-active user (Day 4), so this is all "disable" needs.
+    public void Disable() => Status = UserStatus.Disabled;
+
+    public void Enable() => Status = UserStatus.Active;
+
+    // "I typed my password wrong 5 times": end the 15-minute lockout now.
+    public void Unlock()
+    {
+        FailedLoginCount = 0;
+        LockoutEndsAt = null;
+    }
+
+    public void MakePlatformAdmin() => IsPlatformAdmin = true;
+
+    public void RemovePlatformAdmin() => IsPlatformAdmin = false;
 }
