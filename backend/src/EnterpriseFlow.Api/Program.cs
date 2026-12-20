@@ -205,6 +205,7 @@ app.MapTaskEndpoints();
 app.MapCommentEndpoints();
 app.MapAttachmentEndpoints();
 app.MapPlatformEndpoints();
+app.MapAdminEndpoints();
 app.MapHistoryEndpoints();
 app.MapRequestEndpoints();
 app.MapNotificationEndpoints();

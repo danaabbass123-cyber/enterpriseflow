@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IPlatformReader, PlatformReader>();
         services.AddScoped<IPlatformRepository, PlatformRepository>();
         services.AddScoped<IOrganizationStatusReader, OrganizationStatusReader>();
+        services.AddScoped<IAdminOverviewReader, AdminOverviewReader>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ICommentReader, CommentReader>();
         services.AddScoped<ITaskHistoryReader, TaskHistoryReader>();
