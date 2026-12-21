@@ -4,7 +4,8 @@ import { AuthProvider } from '../features/auth/AuthProvider'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { SignInPage } from '../features/auth/SignInPage'
 import { SignUpPage } from '../features/auth/SignUpPage'
-
+import { AdminOverviewPage } from '../features/admin/AdminOverviewPage'
+import { PlatformPage } from '../features/platform/PlatformPage'
 import { MembersPage } from '../features/members/MembersPage'
 import { AcceptInvitePage } from '../features/organizations/AcceptInvitePage'
 import { ChooseOrganizationPage } from '../features/organizations/ChooseOrganizationPage'
@@ -42,6 +43,8 @@ export function App() {
                   <Route element={<AppShell />}>
                     <Route path="/" element={<DashboardPage />} />
                     <Route path="/members" element={<MembersPage />} />
+                    <Route path="/settings" element={<AdminOverviewPage />} />
+                    <Route path="/platform" element={<PlatformPage />} />
                     <Route path="/settings/departments" element={<DepartmentsPage />} />
                     <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />

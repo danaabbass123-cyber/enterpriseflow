@@ -4,11 +4,17 @@ import { useOrganization } from '../features/organizations/organizationContext'
 import { usePermissions } from '../features/organizations/usePermissions'
 import { NotificationBell } from '../features/notifications/NotificationBell'
 import { RealtimeConnection } from '../features/realtime/RealtimeConnection'
+import { usePlatformAdmin } from '../features/platform/usePlatformAdmin'
+ import { SuspendedNotice } from '../features/organizations/SuspendedNotice'
+import { useOrganizationSuspended } from '../features/organizations/useOrganizationSuspended'
+
 export function AppShell() {
   const { user, signOut } = useAuth()
   const { organizations, activeOrganization, selectOrganization, clearOrganization } = useOrganization()
   const navigate = useNavigate()
   const { can } = usePermissions()
+  const { isPlatformAdmin } = usePlatformAdmin()
+    const isSuspended = useOrganizationSuspended()
 
   function handleSwitch(value: string) {
     if (value === '__other') {
@@ -53,6 +59,8 @@ export function AppShell() {
         <NavLink to="/requests" className={navLinkClass}>My requests</NavLink>
         {can('requests.approve') && <NavLink to="/approvals" className={navLinkClass}>Approvals</NavLink>}
         <NavLink to="/members" className={navLinkClass}>Members</NavLink>
+                {can('org.manage') && <NavLink to="/settings" className={navLinkClass}>Settings</NavLink>}
+        {isPlatformAdmin && <NavLink to="/platform" className={navLinkClass}>Platform</NavLink>}
                 {(can('org.manage') || can('members.manage')) && (
           <NavLink to="/settings/departments" className={navLinkClass}>Departments</NavLink>
         )}
@@ -69,7 +77,7 @@ export function AppShell() {
       </nav>
 
       <main className="min-w-0 flex-1 p-6 sm:p-8">
-        <Outlet />
+        {isSuspended ? <SuspendedNotice /> : <Outlet />}
       </main>
     </div>
   )
