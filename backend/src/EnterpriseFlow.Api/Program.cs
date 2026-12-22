@@ -4,25 +4,26 @@ using System.Threading.RateLimiting;
 using EnterpriseFlow.Api.Auth;
 using EnterpriseFlow.Api.Endpoints;
 using EnterpriseFlow.Api.Realtime; // Day 11 part 3
+using EnterpriseFlow.Api.Security; // Day 13 part 3
 using EnterpriseFlow.Api.Tenancy;
 using EnterpriseFlow.Application.Abstractions;
 using EnterpriseFlow.Application.Auth;
 using EnterpriseFlow.Application.Notifications;
 using EnterpriseFlow.Application.Organizations;
+using EnterpriseFlow.Application.Platform;
 using EnterpriseFlow.Application.Projects;
 using EnterpriseFlow.Application.Reports;
 using EnterpriseFlow.Application.Requests;
 using EnterpriseFlow.Application.Tasks;
+using EnterpriseFlow.Domain.Users;
 using EnterpriseFlow.Infrastructure;
 using EnterpriseFlow.Infrastructure.Messaging;
 using EnterpriseFlow.Infrastructure.Persistence;
+using EnterpriseFlow.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.IdentityModel.Tokens;
-using EnterpriseFlow.Infrastructure.Storage;
-using EnterpriseFlow.Application.Platform;
-using EnterpriseFlow.Domain.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,7 +35,19 @@ var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
 if (jwt.SigningKey.Length < 32)
     throw new InvalidOperationException("Jwt:SigningKey is missing or shorter than 32 characters.");
 
-builder.Services.AddOpenApi();
+// Day 13 part 3: don't tell attackers which web server we run ("Server: Kestrel").
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
+// Day 13 part 3: the API documentation, with a proper title (served only in Development, see below).
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Info.Title = "EnterpriseFlow API";
+        document.Info.Description = "Multi-tenant workflow API. Most endpoints need a Bearer token and an X-Organization-Id header.";
+        return Task.CompletedTask;
+    });
+});
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddInfrastructure(connectionString);
@@ -182,10 +195,20 @@ if (args.Length == 2 && args[0] is "make-platform-admin" or "remove-platform-adm
     return;
 }
 
+// Day 13 part 3: FIRST in the pipeline, so even error answers (401, 404, 500) get the security headers.
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+{
+    // Day 13 part 3: tell browsers to only ever talk to us over HTTPS.
+    app.UseHsts();
+}
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
+    // The list of endpoints exists only on the developer's machine, never in Production.
     app.MapOpenApi();
 }
 
