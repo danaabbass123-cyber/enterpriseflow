@@ -5,24 +5,32 @@ namespace EnterpriseFlow.Api.Security;
 // download sets its own Content-Security-Policy: sandbox).
 public sealed class SecurityHeadersMiddleware(RequestDelegate next)
 {
+    // An API returns data, not pages: allow nothing to load or run.
+    private const string ApiPolicy = "default-src 'none'; frame-ancestors 'none'";
+
+    // Day 14: the website (served from wwwroot) may load ONLY its own files.
+    // 'unsafe-inline' for styles only: the charts use inline style attributes. No inline scripts allowed.
+    private const string PagePolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
     public Task InvokeAsync(HttpContext context)
     {
+        var path = context.Request.Path;
+        var isApi = path.StartsWithSegments("/api") || path.StartsWithSegments("/hubs")
+                    || path.StartsWithSegments("/health") || path.StartsWithSegments("/openapi");
+
         context.Response.OnStarting(() =>
         {
             var headers = context.Response.Headers;
 
-            // Don't guess the file type: trust Content-Type only.
             SetIfMissing(headers, "X-Content-Type-Options", "nosniff");
-            // Nobody may show our responses inside a frame (clickjacking).
             SetIfMissing(headers, "X-Frame-Options", "DENY");
-            // Never send our URLs to other sites in the Referer header.
             SetIfMissing(headers, "Referrer-Policy", "no-referrer");
-            // The API never needs camera, microphone or location.
             SetIfMissing(headers, "Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-            // Isolate our window from windows opened by other sites.
             SetIfMissing(headers, "Cross-Origin-Opener-Policy", "same-origin");
-            // An API returns data, not pages: allow nothing to load or run.
-            SetIfMissing(headers, "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+            SetIfMissing(headers, "Content-Security-Policy", isApi ? ApiPolicy : PagePolicy);
 
             return Task.CompletedTask;
         });

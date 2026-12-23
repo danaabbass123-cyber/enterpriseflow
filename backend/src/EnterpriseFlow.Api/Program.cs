@@ -27,9 +27,10 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? throw new InvalidOperationException("Connection string 'Default' is missing.");
-
+// Day 14: fail fast. An EMPTY value must stop the app at startup too, not cause a 500 at the first request.
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Connection string 'Default' is missing or empty.");
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
     ?? throw new InvalidOperationException("The 'Jwt' settings are missing.");
 if (jwt.SigningKey.Length < 32)
@@ -205,6 +206,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseExceptionHandler();
+// Day 14: the API also serves the website (the built React files in wwwroot).
+// One address: no CORS, the refresh cookie and SignalR just work.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 if (app.Environment.IsDevelopment())
 {
@@ -240,6 +245,10 @@ app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
     name = user.FindFirstValue("name")
 })).RequireAuthorization();
 
+// Day 14: an unknown /api address is a real 404, never the website.
+app.MapFallback("/api/{**rest}", () => Results.NotFound());
+// Every other unknown address (e.g. /projects/123 after F5) gets the website; React Router shows the page.
+app.MapFallbackToFile("index.html");
 app.Run();
 
 public partial class Program;
